@@ -1,0 +1,1231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>TERMINAL — PANORAMA GLOBAL (2004)</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap');
+
+:root {
+  --xp-gray: #ece9d8;
+  --xp-dark: #d4d0c8;
+  --xp-darker: #aca899;
+  --xp-titlebar: linear-gradient(180deg, #5aa0f0 0%, #3470db 6%, #1252c4 94%, #0a3da8 100%);
+  --xp-titlebar-inactive: linear-gradient(180deg, #9db8da 0%, #7a96c2 6%, #7a96c2 94%, #6a86b2 100%);
+  --xp-start: linear-gradient(180deg, #68be3a 0%, #3e9a15 50%, #3a9012 100%);
+  --mono: 'Share Tech Mono', 'Courier New', monospace;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body { height: 100%; width: 100%; overflow: hidden; }
+
+body {
+  font-family: Tahoma, 'MS Sans Serif', sans-serif;
+  font-size: 11px;
+  background: #3a6ea5;
+  cursor: default;
+  user-select: none;
+}
+
+/* ─── BLISS DESKTOP ─────────────────────── */
+#desktop {
+  position: fixed; inset: 0 0 38px 0;
+  background:
+    radial-gradient(ellipse 80% 60% at 50% 110%, #5cb85c 0%, #2e7d2e 40%, transparent 70%),
+    linear-gradient(180deg, #87ceeb 0%, #d4eaf7 40%, #a8d8a8 55%, #4a9a4a 65%);
+  overflow: hidden;
+  transition: filter 0.5s;
+}
+
+/* rolling hills SVG-style via pseudo */
+#desktop::after {
+  content: '';
+  position: absolute; bottom: 0; left: 0; right: 0;
+  height: 55%;
+  background:
+    radial-gradient(ellipse 120% 80% at 50% 100%, #5db35d 0%, #3a8a3a 35%, transparent 60%),
+    radial-gradient(ellipse 60% 50% at 15% 100%, #4a9a4a 0%, transparent 50%),
+    radial-gradient(ellipse 60% 50% at 85% 100%, #4a9a4a 0%, transparent 50%);
+}
+
+/* ─── OVERLAYS ──────────────────────────── */
+#scanlines {
+  position: fixed; inset: 0; z-index: 8000; pointer-events: none;
+  background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.025) 2px, rgba(0,0,0,0.025) 4px);
+  opacity: 0; transition: opacity 4s;
+}
+#vignette {
+  position: fixed; inset: 0; z-index: 7999; pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 50%, rgba(0,0,0,0) 100%);
+  transition: background 4s;
+}
+#redtint {
+  position: fixed; inset: 0; z-index: 7998; pointer-events: none;
+  background: rgba(60,0,0,0); transition: background 3s;
+}
+
+/* ─── DESKTOP ICONS ─────────────────────── */
+.d-icon {
+  position: absolute;
+  display: flex; flex-direction: column; align-items: center;
+  gap: 3px; width: 74px; padding: 4px; cursor: pointer;
+  border: 1px solid transparent; border-radius: 2px;
+}
+.d-icon:hover { background: rgba(0,80,200,0.35); border-color: rgba(100,160,255,0.6); }
+.d-icon.selected { background: rgba(0,80,200,0.5); border-color: rgba(100,160,255,0.8); }
+.d-icon-img { font-size: 28px; line-height: 1; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.5)); }
+.d-icon-label {
+  color: white; font-size: 11px; text-align: center; line-height: 1.2;
+  text-shadow: 1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
+  padding: 1px 3px;
+}
+
+/* ─── WINDOW BASE ───────────────────────── */
+.win {
+  position: absolute;
+  background: var(--xp-gray);
+  border: 1px solid #0831d9;
+  outline: 1px solid #fff;
+  box-shadow: 2px 2px 0 rgba(0,0,0,0.2), 4px 4px 12px rgba(0,0,0,0.35);
+  display: none; min-width: 100px;
+  transition: box-shadow 0.1s;
+}
+.win.active { border-color: #0831d9; z-index: 100; }
+.win.inactive { border-color: #7a96c2; z-index: 90; }
+
+.win-titlebar {
+  background: var(--xp-titlebar);
+  padding: 3px 5px 4px 6px;
+  display: flex; align-items: center; justify-content: space-between;
+  cursor: move; height: 25px;
+}
+.win.inactive .win-titlebar { background: var(--xp-titlebar-inactive); }
+.win-title { color: white; font-weight: bold; font-size: 12px; display: flex; align-items: center; gap: 5px; white-space: nowrap; overflow: hidden; }
+.win-title-icon { font-size: 13px; flex-shrink: 0; }
+.win-controls { display: flex; gap: 2px; flex-shrink: 0; margin-left: 4px; }
+.wbtn {
+  width: 21px; height: 19px; border: none; cursor: pointer;
+  font-size: 11px; font-weight: bold; display: flex; align-items: center; justify-content: center;
+  border-radius: 3px; font-family: Tahoma, sans-serif;
+}
+.wbtn-min  { background: linear-gradient(180deg, #f2c44a 0%, #d9a700 100%); color: #5a3800; }
+.wbtn-max  { background: linear-gradient(180deg, #68c038 0%, #3c8a14 100%); color: #1a4a00; }
+.wbtn-cls  { background: linear-gradient(180deg, #f06050 0%, #c01810 100%); color: white; }
+.wbtn:hover { filter: brightness(1.15); }
+.wbtn:active { filter: brightness(0.9); box-shadow: inset 0 1px 2px rgba(0,0,0,0.3); }
+
+/* ─── IE WINDOW ─────────────────────────── */
+#app-win { top: 40px; left: 80px; width: 710px; z-index: 100; }
+
+.ie-menubar {
+  background: var(--xp-gray); border-bottom: 1px solid var(--xp-darker);
+  padding: 1px 4px; display: flex; gap: 1px;
+}
+.ie-menu {
+  padding: 2px 7px; font-size: 11px; cursor: pointer;
+  border: 1px solid transparent;
+}
+.ie-menu:hover { background: #0058e4; color: white; border-color: #0058e4; }
+.ie-menu u { text-decoration: underline; }
+
+.ie-toolbar {
+  background: linear-gradient(180deg, #f0ede0 0%, #dedad0 100%);
+  border-bottom: 1px solid var(--xp-darker);
+  padding: 2px 4px; display: flex; align-items: center; gap: 1px;
+}
+.ie-tbtn {
+  display: flex; flex-direction: column; align-items: center;
+  padding: 2px 6px; cursor: pointer; min-width: 46px;
+  border: 1px solid transparent; border-radius: 2px; font-size: 9px; color: #222;
+  gap: 1px;
+}
+.ie-tbtn:hover { background: rgba(0,80,200,0.1); border-color: rgba(0,80,200,0.3); }
+.ie-tbtn:active { background: rgba(0,80,200,0.2); border: 1px inset rgba(0,80,200,0.4); }
+.ie-tbtn span { font-size: 16px; line-height: 1; }
+.ie-tbtn.disabled { opacity: 0.4; cursor: default; }
+.ie-tbtn.disabled:hover { background: none; border-color: transparent; }
+.ie-sep { width: 1px; background: var(--xp-darker); margin: 2px 3px; align-self: stretch; }
+
+/* throbber */
+#ie-throbber {
+  margin-left: auto; width: 24px; height: 24px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 16px;
+}
+.throbbing { animation: throb 0.6s steps(4) infinite; }
+@keyframes throb { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+.ie-addrbar {
+  background: var(--xp-gray); border-bottom: 1px solid var(--xp-darker);
+  padding: 2px 4px; display: flex; align-items: center; gap: 4px; font-size: 11px;
+}
+.ie-addrbar label { white-space: nowrap; color: #333; }
+.ie-addrbox {
+  flex: 1; background: white;
+  border-top: 1px solid #7f9db9; border-left: 1px solid #7f9db9;
+  border-bottom: 1px solid #fff; border-right: 1px solid #fff;
+  padding: 1px 4px; font-family: Tahoma, sans-serif; font-size: 11px;
+  outline: none;
+}
+.ie-gobtn {
+  padding: 1px 8px; font-size: 11px; background: var(--xp-gray);
+  border: 1px outset #fff; cursor: pointer; white-space: nowrap;
+}
+.ie-gobtn:active { border: 1px inset #fff; }
+
+.ie-links {
+  background: #f5f3e8; border-bottom: 1px solid var(--xp-darker);
+  padding: 1px 6px; font-size: 11px; display: flex; align-items: center; gap: 2px;
+}
+.ie-lnk {
+  color: #00c; font-size: 11px; cursor: pointer; padding: 0 4px;
+  border: 1px solid transparent;
+}
+.ie-lnk:hover { border-color: #0058e4; background: #e8eef8; }
+
+#ie-content {
+  background: white; margin: 0; border: none;
+  padding: 14px 18px; height: 330px; overflow-y: auto; line-height: 1.55;
+  font-size: 11px; color: #000;
+}
+/* scrollbar 2000s style */
+#ie-content::-webkit-scrollbar { width: 16px; }
+#ie-content::-webkit-scrollbar-track { background: var(--xp-gray); border-left: 1px solid var(--xp-darker); }
+#ie-content::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #e8e4d4, #c8c4b4);
+  border: 1px outset #fff;
+}
+
+.ie-statusbar {
+  background: var(--xp-gray); border-top: 1px solid var(--xp-darker);
+  padding: 1px 0; font-size: 11px; color: #222;
+  display: flex; align-items: center;
+}
+.ie-status-main {
+  flex: 1; padding: 1px 8px; border-right: 1px solid var(--xp-darker);
+}
+.ie-status-zone {
+  padding: 1px 10px; display: flex; align-items: center; gap: 4px;
+  border-right: 1px solid var(--xp-darker); white-space: nowrap;
+}
+.ie-status-zoom { padding: 1px 10px; white-space: nowrap; }
+
+/* wellbeing panel in statusbar */
+#sanity-panel {
+  display: flex; align-items: center; gap: 5px;
+  padding: 1px 8px; border-left: 1px solid var(--xp-darker);
+}
+#sanity-bar { width: 80px; height: 8px; background: #bbb; border: 1px solid #888; position: relative; overflow: hidden; }
+#sanity-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background: #2ad44e; transition: width 0.7s, background 1s; }
+
+/* ─── LIVE FEED WINDOW ─────────────────── */
+#livefeed-win { top: 100px; right: 80px; width: 380px; height: 450px; z-index: 95; }
+.feed-container {
+  height: 380px;
+  overflow-y: auto;
+  padding: 8px;
+  background: #fff;
+}
+.feed-item {
+  border-bottom: 1px solid #ddd;
+  padding: 8px;
+  margin-bottom: 6px;
+  font-size: 11px;
+  animation: slideIn 0.3s ease;
+}
+@keyframes slideIn {
+  from { opacity: 0; transform: translateX(20px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+.feed-item.reply { border-left: 3px solid #4caf50; background: #f0f8f0; }
+.feed-item.complaint { border-left: 3px solid #f44336; background: #fff0f0; }
+.feed-item.warning { border-left: 3px solid #ff9800; background: #fff8e0; }
+.feed-user { font-weight: bold; color: #0058e4; }
+.feed-time { color: #888; font-size: 9px; float: right; }
+.feed-text { margin-top: 4px; color: #333; }
+.feed-stats { margin-top: 4px; font-size: 9px; color: #666; }
+
+/* ─── MSGBOX ────────────────────────────── */
+#msgbox { width: 380px; z-index: 600; }
+.msgbox-body { padding: 14px 16px 8px; display: flex; gap: 14px; align-items: flex-start; }
+.msgbox-icon { font-size: 34px; flex-shrink: 0; line-height: 1; }
+.msgbox-text { font-size: 11px; line-height: 1.6; }
+.msgbox-btns { padding: 8px 12px; display: flex; justify-content: center; gap: 8px; border-top: 1px solid var(--xp-darker); }
+.msgbox-btns .xpbtn {
+  min-width: 75px; padding: 3px 12px;
+  background: linear-gradient(180deg, #f4f2e8 0%, #ddd9c8 100%);
+  border: 1px outset #fff; font-family: Tahoma, sans-serif; font-size: 11px; cursor: pointer;
+}
+.msgbox-btns .xpbtn:active { border: 1px inset #fff; }
+
+/* ─── OE POPUP (supervisor) ─────────────── */
+#oe-popup {
+  position: fixed; bottom: 46px; right: 10px; width: 320px;
+  background: var(--xp-gray); border: 1px solid #0831d9; outline: 1px solid #fff;
+  box-shadow: 2px 2px 8px rgba(0,0,0,0.5); z-index: 900; display: none;
+  animation: slideUp 0.15s ease-out;
+}
+@keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+#oe-popup .win-titlebar { height: 20px; padding: 2px 4px; }
+#oe-popup .win-title { font-size: 11px; }
+.oe-body {
+  padding: 8px 10px; display: flex; gap: 8px; align-items: flex-start;
+  border-bottom: 1px solid var(--xp-dark);
+}
+.oe-icon { font-size: 22px; flex-shrink: 0; }
+.oe-from { font-weight: bold; font-size: 11px; color: #000; }
+.oe-subject { font-size: 11px; color: #444; }
+.oe-msg { font-size: 11px; color: #222; margin-top: 3px; line-height: 1.4; }
+.oe-actions { padding: 4px 8px; display: flex; gap: 6px; }
+.oe-actions .xpbtn {
+  padding: 2px 10px; font-size: 11px; font-family: Tahoma, sans-serif;
+  background: linear-gradient(180deg, #f4f2e8, #ddd9c8);
+  border: 1px outset #fff; cursor: pointer;
+}
+
+/* ─── AIM POPUP (horror degradation) ───── */
+.aim-popup {
+  position: fixed; z-index: 950;
+  width: 220px; background: #fff;
+  border: 2px solid #003399;
+  box-shadow: 3px 3px 8px rgba(0,0,0,0.5);
+  font-size: 11px; font-family: Tahoma, sans-serif;
+  animation: popIn 0.15s ease;
+}
+@keyframes popIn { from { transform: scale(0.9); opacity: 0; } }
+.aim-titlebar {
+  background: linear-gradient(90deg, #003399 0%, #0055cc 100%);
+  color: white; font-size: 11px; font-weight: bold;
+  padding: 3px 6px; display: flex; justify-content: space-between; align-items: center;
+}
+.aim-body { padding: 8px 10px; line-height: 1.5; }
+.aim-body .aim-from { font-weight: bold; color: #003399; }
+.aim-close {
+  background: none; border: none; color: white; cursor: pointer;
+  font-size: 11px; font-weight: bold; padding: 0 2px;
+}
+
+/* ─── NOTEPAD WINDOW ────────────────────── */
+#notepad-win { top: 60px; right: 80px; width: 320px; z-index: 90; }
+.notepad-area {
+  background: white; border: 2px inset #fff;
+  padding: 4px; height: 200px; overflow-y: auto;
+  font-family: 'Courier New', monospace; font-size: 11px;
+  resize: none; outline: none; color: #111; line-height: 1.5;
+  margin: 2px;
+}
+
+/* ─── TASKBAR ───────────────────────────── */
+#taskbar {
+  position: fixed; bottom: 0; left: 0; right: 0; height: 38px;
+  background: linear-gradient(180deg,
+    #245edb 0%, #1e56d5 4%,
+    #3d78e8 7%, #3878e8 11%,
+    #2060d8 15%, #2060d8 90%,
+    #1448b0 96%, #1040a8 100%);
+  display: flex; align-items: center; z-index: 500;
+  border-top: 1px solid #1030a0;
+  box-shadow: 0 -1px 0 rgba(255,255,255,0.2), inset 0 1px 0 rgba(255,255,255,0.15);
+}
+
+#start-btn {
+  height: 100%;
+  background: var(--xp-start);
+  color: white; font-weight: bold; font-style: italic; font-size: 15px;
+  padding: 0 14px 0 10px;
+  border-radius: 0 14px 14px 0;
+  display: flex; align-items: center; gap: 6px;
+  border-right: 1px solid rgba(0,0,0,0.3);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.3), inset -1px 0 0 rgba(0,0,0,0.1), 2px 0 4px rgba(0,0,0,0.2);
+  cursor: pointer; flex-shrink: 0;
+}
+#start-btn:hover { filter: brightness(1.1); }
+#start-btn:active { filter: brightness(0.95); }
+
+.tb-btn {
+  height: 28px; background: rgba(0,0,0,0.15);
+  border: 1px solid rgba(255,255,255,0.18);
+  border-bottom-color: rgba(0,0,0,0.2);
+  color: white; font-size: 11px; font-family: Tahoma, sans-serif;
+  display: flex; align-items: center; gap: 5px;
+  padding: 0 8px; margin: 0 2px; cursor: pointer; min-width: 130px;
+  white-space: nowrap; overflow: hidden;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.1);
+}
+.tb-btn:hover { background: rgba(255,255,255,0.15); }
+.tb-btn.active { background: rgba(0,0,0,0.35); border-color: rgba(0,0,0,0.3); box-shadow: inset 1px 1px 3px rgba(0,0,0,0.3); }
+
+#quick-launch {
+  display: flex; align-items: center; gap: 3px; padding: 0 6px;
+  border-right: 1px solid rgba(255,255,255,0.15); margin-right: 4px;
+}
+.ql-icon { font-size: 18px; cursor: pointer; padding: 2px 3px; border: 1px solid transparent; }
+.ql-icon:hover { border-color: rgba(255,255,255,0.3); background: rgba(255,255,255,0.1); }
+
+#systray {
+  margin-left: auto; padding: 0 4px;
+  display: flex; align-items: center;
+  border-left: 1px solid rgba(255,255,255,0.12);
+}
+.tray-icon { font-size: 14px; cursor: pointer; padding: 0 3px; opacity: 0.85; }
+.tray-icon:hover { opacity: 1; }
+#clock {
+  padding: 0 8px; color: white; font-size: 11px;
+  display: flex; align-items: center; height: 100%;
+  background: rgba(0,0,0,0.1); margin-left: 4px; cursor: default;
+  white-space: nowrap;
+}
+
+/* ─── BALLOON TOOLTIP ───────────────────── */
+#balloon {
+  position: fixed; bottom: 46px; right: 10px;
+  background: #ffffc8; border: 1px solid #c8b400;
+  padding: 6px 10px; font-size: 11px; z-index: 800;
+  box-shadow: 2px 2px 5px rgba(0,0,0,0.3);
+  max-width: 280px; display: none;
+  animation: popIn 0.2s ease;
+}
+#balloon::after {
+  content: ''; position: absolute; bottom: -7px; right: 20px;
+  border-left: 6px solid transparent; border-right: 6px solid transparent;
+  border-top: 7px solid #c8b400;
+}
+.balloon-close {
+  float: right; background: none; border: none; font-size: 10px;
+  cursor: pointer; margin-left: 8px; color: #666;
+}
+.balloon-title { font-weight: bold; color: #000; margin-bottom: 3px; font-size: 11px; }
+
+/* ─── QUEUE ITEM STYLES ─────────────────── */
+.q-header { margin-bottom: 10px; padding-bottom: 8px; border-bottom: 2px solid #ece9d8; }
+.q-title { font-size: 13px; font-weight: bold; margin-bottom: 5px; color: #000; }
+.q-meta { display: flex; flex-wrap: wrap; gap: 12px; font-size: 11px; color: #555; }
+.q-meta b { color: #000; }
+.q-media {
+  background: #111; border: 2px inset #bbb; margin: 10px 0;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--mono); font-size: 11px; color: #0f0;
+}
+.q-text {
+  background: #fafafa; border: 1px solid #ddd; border-left: 3px solid #aaa;
+  padding: 8px 10px; margin: 10px 0; font-size: 11px; line-height: 1.7;
+  font-family: var(--mono); color: #111;
+}
+.q-desc { font-size: 11px; margin: 8px 0; line-height: 1.6; }
+.q-note { font-size: 11px; color: #777; font-style: italic; margin-top: 4px; }
+.q-warn { color: #800; font-weight: bold; }
+.q-actions { display: flex; gap: 6px; margin-top: 12px; flex-wrap: wrap; }
+.xpbtn-red   { background: linear-gradient(180deg, #ffd8d8, #f0c0c0); color: #800; }
+.xpbtn-green { background: linear-gradient(180deg, #d8ffd8, #c0f0c0); color: #040; }
+.xpbtn-yel   { background: linear-gradient(180deg, #ffffd0, #f0f0b0); color: #640; }
+.q-actions button {
+  padding: 3px 14px; font-family: Tahoma, sans-serif; font-size: 11px;
+  border: 1px outset #fff; cursor: pointer; font-weight: bold;
+}
+.q-actions button:active { border: 1px inset #fff; }
+.q-actions button:hover { filter: brightness(1.05); }
+
+/* ─── BOOT SCREEN ───────────────────────── */
+#boot {
+  position: fixed; inset: 0; background: #000;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  z-index: 9999; font-family: var(--mono);
+}
+#boot-logo { color: #5ab0ff; font-size: 20px; letter-spacing: 5px; margin-bottom: 6px; }
+#boot-logo span { color: #fff; font-size: 14px; display: block; letter-spacing: 3px; margin-top: 4px; color: #aaa; }
+#boot-progress { width: 240px; height: 12px; background: #111; border: 1px solid #333; margin: 24px 0 8px; overflow: hidden; }
+#boot-fill { height: 100%; width: 0; background: linear-gradient(90deg, #3080e0, #60c0ff); }
+#boot-msg { color: #555; font-size: 10px; letter-spacing: 2px; }
+
+/* ─── DEGRADATION ───────────────────────── */
+body.glitchy #app-win { animation: wGlitch 0.25s steps(2) infinite; }
+@keyframes wGlitch {
+  0%   { transform: translate(0,0); }
+  25%  { transform: translate(-2px, 1px); }
+  75%  { transform: translate(2px,-1px); }
+  100% { transform: translate(0,0); }
+}
+body.drifting { animation: bodyDrift 10s ease-in-out infinite; }
+@keyframes bodyDrift {
+  0%, 100% { transform: rotate(0deg); }
+  30%  { transform: rotate(-0.25deg); }
+  70%  { transform: rotate(0.2deg); }
+}
+</style>
+</head>
+<body>
+
+<!-- overlays -->
+<div id="scanlines"></div>
+<div id="vignette"></div>
+<div id="redtint"></div>
+
+<!-- boot -->
+<div id="boot">
+  <div id="boot-logo">PANORAMA GLOBAL<span>CONTRACTOR TERMINAL v4.2.1</span></div>
+  <div id="boot-progress"><div id="boot-fill"></div></div>
+  <div id="boot-msg">INITIALIZING...</div>
+</div>
+
+<!-- desktop -->
+<div id="desktop">
+  <div class="d-icon" style="top:16px;left:16px" role="button" tabindex="0">
+    <div class="d-icon-img">🌐</div>
+    <div class="d-icon-label">Work Portal</div>
+  </div>
+  <div class="d-icon" style="top:100px;left:16px" role="button" tabindex="0">
+    <div class="d-icon-img">📄</div>
+    <div class="d-icon-label">Guidelines.txt</div>
+  </div>
+  <div class="d-icon" style="top:184px;left:16px" role="button" tabindex="0">
+    <div class="d-icon-img">💬</div>
+    <div class="d-icon-label">Live Feed</div>
+  </div>
+</div>
+
+<!-- main IE window -->
+<div class="win active" id="app-win">
+  <div class="win-titlebar" data-win-id="app-win">
+    <div class="win-title">
+      <span class="win-title-icon">🌐</span>
+      Panorama Global Intranet — Content Review Portal — Microsoft Internet Explorer
+    </div>
+    <div class="win-controls">
+      <button class="wbtn wbtn-min" data-win-id="app-win" data-tb-id="tb-app">_</button>
+      <button class="wbtn wbtn-max" data-win-id="app-win">□</button>
+      <button class="wbtn wbtn-cls" data-win-id="app-win">✕</button>
+    </div>
+  </div>
+  <div class="ie-menubar">
+    <span class="ie-menu"><u>F</u>ile</span>
+    <span class="ie-menu"><u>E</u>dit</span>
+    <span class="ie-menu"><u>V</u>iew</span>
+    <span class="ie-menu">F<u>a</u>vorites</span>
+    <span class="ie-menu"><u>T</u>ools</span>
+    <span class="ie-menu" data-action="help"><u>H</u>elp</span>
+  </div>
+  <div class="ie-toolbar">
+    <div class="ie-tbtn disabled"><span>◀</span>Back</div>
+    <div class="ie-tbtn disabled"><span>▶</span>Forward</div>
+    <div class="ie-sep"></div>
+    <div class="ie-tbtn" data-action="reload"><span>⟳</span>Refresh</div>
+    <div class="ie-tbtn" data-action="home"><span>🏠</span>Home</div>
+    <div class="ie-sep"></div>
+    <div class="ie-tbtn" data-action="search"><span>🔍</span>Search</div>
+    <div class="ie-tbtn" data-action="favorites"><span>⭐</span>Favorites</div>
+    <div class="ie-sep"></div>
+    <div class="ie-tbtn" id="enter-btn"><span>▶</span>Enter Queue</div>
+    <div id="ie-throbber">🌐</div>
+  </div>
+  <div class="ie-addrbar">
+    <label>Address</label>
+    <input class="ie-addrbox" id="addr-bar" value="intranet://panorama-global.corp/review/dashboard" readonly>
+    <button class="ie-gobtn">Go</button>
+  </div>
+  <div class="ie-links">
+    <strong style="margin-right:6px;color:#555">Links:</strong>
+    <span class="ie-lnk" data-action="queue-dashboard">Queue Dashboard</span>
+    <span class="ie-lnk" data-action="policy-docs">Policy Docs</span>
+    <span class="ie-lnk" data-action="faq">Contractor FAQ</span>
+  </div>
+  <div id="ie-content">
+    <div id="dashboard">
+      <p style="font-size:14px;font-weight:bold;margin-bottom:8px;border-bottom:2px solid #0058e4;padding-bottom:4px">
+        📋 Content Review Dashboard
+      </p>
+      <table style="font-size:11px;border-collapse:collapse;width:100%;margin-bottom:12px">
+        <tr style="background:#ece9d8">
+          <td style="padding:4px 8px;font-weight:bold;width:160px">Contractor ID</td>
+          <td style="padding:4px 8px">user_492 / C-492-B</td>
+        </tr>
+        <tr>
+          <td style="padding:4px 8px;font-weight:bold">Items In Queue</td>
+          <td style="padding:4px 8px" id="dash-count">8</td>
+        </tr>
+        <tr style="background:#ece9d8">
+          <td style="padding:4px 8px;font-weight:bold">Supervisor</td>
+          <td style="padding:4px 8px">Admin_99 &nbsp;<span style="color:green">●</span> online</td>
+        </tr>
+        <tr>
+          <td style="padding:4px 8px;font-weight:bold">Shift Start</td>
+          <td style="padding:4px 8px" id="shift-start">–</td>
+        </tr>
+      </table>
+      <p style="color:#800;font-weight:bold;margin-bottom:6px">⚠ New contractor detected. Tutorial emails will guide you through the review process.</p>
+      <button id="dashboard-enter-btn" style="padding:4px 16px;font-size:12px;font-weight:bold;font-family:Tahoma,sans-serif;background:linear-gradient(180deg,#f4f2e8,#ddd9c8);border:1px outset #fff;cursor:pointer">▶ Begin Tutorial & Enter Queue</button>
+    </div>
+  </div>
+  <div class="ie-statusbar">
+    <div class="ie-status-main" id="ie-status">Done</div>
+    <div class="ie-status-zone">🔒 Local intranet</div>
+    <div id="sanity-panel">
+      Wellbeing:&nbsp;
+      <div id="sanity-bar"><div id="sanity-fill"></div></div>
+      &nbsp;<span id="sanity-pct">100%</span>
+    </div>
+    <div class="ie-status-zoom">🔍 100%</div>
+  </div>
+</div>
+
+<!-- Live Feed Window -->
+<div class="win inactive" id="livefeed-win">
+  <div class="win-titlebar" data-win-id="livefeed-win">
+    <div class="win-title"><span class="win-title-icon">💬</span>Live Feed — Community Responses</div>
+    <div class="win-controls">
+      <button class="wbtn wbtn-min" data-win-id="livefeed-win" data-tb-id="tb-feed">_</button>
+      <button class="wbtn wbtn-max" data-win-id="livefeed-win">□</button>
+      <button class="wbtn wbtn-cls" data-win-id="livefeed-win">✕</button>
+    </div>
+  </div>
+  <div class="ie-menubar" style="font-size:11px">
+    <span class="ie-menu">Feed</span>
+    <span class="ie-menu">Settings</span>
+    <span class="ie-menu">Help</span>
+  </div>
+  <div class="feed-container" id="feed-container">
+    <div style="text-align:center;color:#888;padding:20px">Waiting for your first decision...</div>
+  </div>
+  <div class="ie-statusbar">
+    <div class="ie-status-main">Connected to community feed</div>
+    <div class="ie-status-zone" id="feed-stats">0 responses</div>
+  </div>
+</div>
+
+<!-- notepad window -->
+<div class="win inactive" id="notepad-win">
+  <div class="win-titlebar" data-win-id="notepad-win">
+    <div class="win-title"><span class="win-title-icon">📄</span>Guidelines.txt — Notepad</div>
+    <div class="win-controls">
+      <button class="wbtn wbtn-min" data-win-id="notepad-win" data-tb-id="tb-notepad">_</button>
+      <button class="wbtn wbtn-max" data-win-id="notepad-win">□</button>
+      <button class="wbtn wbtn-cls" data-win-id="notepad-win">✕</button>
+    </div>
+  </div>
+  <textarea class="notepad-area" readonly>PANORAMA GLOBAL — CONTRACTOR GUIDELINES
+Version 12.4 | Last revised September 2004
+----------------------------------------------
+
+SECTION 1 — REVIEW CRITERIA
+All content must be assessed against the current
+Policy Framework. When uncertain, escalate.
+Do not approve content in Categories I–III
+without supervisor sign-off.
+
+SECTION 7 — [REDACTED]
+
+SECTION 14 — NDA & LEGAL
+You may not discuss reviewed content with anyone
+outside the platform, including family members.
+Violations carry civil and criminal penalties.
+
+SECTION 22 — PSYCHOLOGICAL SUPPORT
+[This section is not available on this terminal]
+
+----------------------------------------------
+NOTE: The Live Feed shows community reactions to
+your decisions. Pay attention to user responses —
+they often provide context not visible in the
+review queue.
+  </textarea>
+</div>
+
+<!-- msgbox -->
+<div class="win active" id="msgbox" style="top:180px;left:50%;transform:translateX(-50%);z-index:700;display:none">
+  <div class="win-titlebar" data-win-id="msgbox">
+    <div class="win-title" id="msgbox-title">🌐 Panorama Global</div>
+    <div class="win-controls">
+      <button class="wbtn wbtn-cls" data-win-id="msgbox">✕</button>
+    </div>
+  </div>
+  <div class="msgbox-body">
+    <div class="msgbox-icon" id="msgbox-icon">ℹ️</div>
+    <div class="msgbox-text" id="msgbox-text"></div>
+  </div>
+  <div class="msgbox-btns" id="msgbox-btns"></div>
+</div>
+
+<!-- Outlook Express popup -->
+<div id="oe-popup" class="win active" style="display:none">
+  <div class="win-titlebar">
+    <div class="win-title"><span class="win-title-icon">✉️</span>New Message — Outlook Express</div>
+    <div class="win-controls">
+      <button class="wbtn wbtn-cls" style="width:16px;height:16px;font-size:8px">✕</button>
+    </div>
+  </div>
+  <div class="oe-body">
+    <div class="oe-icon">✉️</div>
+    <div>
+      <div class="oe-from">From: <span id="oe-from">Admin_99</span> &lt;admin99@panorama-global.corp&gt;</div>
+      <div class="oe-subject" id="oe-subject">Re: Your Queue</div>
+      <div class="oe-msg" id="oe-msg"></div>
+    </div>
+  </div>
+  <div class="oe-actions">
+    <button class="xpbtn" data-close-oe>Close</button>
+    <button class="xpbtn" data-close-oe>Reply</button>
+  </div>
+</div>
+
+<!-- balloon notification -->
+<div id="balloon" style="display:none">
+  <button class="balloon-close">✕</button>
+  <div class="balloon-title" id="balloon-title">New message</div>
+  <div id="balloon-body"></div>
+</div>
+
+<!-- taskbar -->
+<div id="taskbar">
+  <div id="start-btn">🪟&nbsp;start</div>
+  <div id="quick-launch">
+    <div class="ql-icon" data-action="toggle-app">🖥️</div>
+    <div class="ql-icon" data-action="open-app">🌐</div>
+    <div class="ql-icon" data-action="toggle-feed">💬</div>
+  </div>
+  <div class="tb-btn active" id="tb-app" style="display:none" data-win-id="app-win">🌐 Content Review</div>
+  <div class="tb-btn" id="tb-notepad" style="display:none" data-win-id="notepad-win">📄 Guidelines.txt</div>
+  <div class="tb-btn" id="tb-feed" style="display:none" data-win-id="livefeed-win">💬 Live Feed</div>
+  <div id="systray">
+    <span class="tray-icon" title="Network">🌐</span>
+    <span class="tray-icon" title="Volume">🔊</span>
+    <span class="tray-icon" title="MSN Messenger">💬</span>
+    <div id="clock">12:00 PM</div>
+  </div>
+</div>
+
+<script>
+(function() {
+    "use strict";
+    
+    // STATE
+    let sanity = 100;
+    let itemIdx = 0;
+    let totalDecisions = 0;
+    let correctDecisions = 0;
+    let shiftActive = false;
+    let tutorialCompleted = false;
+    let audioCtx = null;
+    let timers = [];
+    let feedResponses = [];
+    
+    const setTimer = (fn, delay) => {
+        const id = setTimeout(fn, delay);
+        timers.push(id);
+        return id;
+    };
+    const clearAllTimers = () => {
+        timers.forEach(clearTimeout);
+        timers = [];
+    };
+    
+    // Tutorial emails
+    const TUTORIAL_EMAILS = [
+        {
+            from: "Training Module <training@panorama-global.corp>",
+            subject: "Welcome to Panorama Global",
+            message: "Welcome, contractor 492! You've been assigned to content review. Your job is to evaluate user-submitted content and decide: APPROVE, REJECT, or ESCALATE.\n\n- APPROVE: Content meets guidelines\n- REJECT: Content violates policy\n- ESCALATE: Content requires supervisor review\n\nYour decisions affect community wellbeing. Make them carefully."
+        },
+        {
+            from: "Admin_99 <admin99@panorama-global.corp>",
+            subject: "The Live Feed",
+            message: "You'll notice a new window called 'Live Feed'. When you make decisions, users will respond. Their reactions provide context you won't find in the queue.\n\nPay attention to what they say. Sometimes they know things we don't.\n\n— Admin_99"
+        },
+        {
+            from: "System Administrator <sysadmin@panorama-global.corp>",
+            subject: "Wellbeing Monitor",
+            message: "Your wellbeing is tracked in the status bar. Certain content may affect your mental state. The system automatically ends your shift if wellbeing drops below 30%.\n\nIf you feel unwell, contact your supervisor immediately.\n\nNote: Supervisor contact info is [REDACTED] in this version."
+        }
+    ];
+    
+    // Response database for decisions
+    const FEED_RESPONSES = {
+        'VID-00441': {
+            approve: [
+                { user: "foodie_mom", text: "Finally! My grandma's cooking video was harmless. Thanks for approving!", type: "reply" },
+                { user: "anonymous_22", text: "You approved THAT? Did you even watch the whole thing?", type: "complaint" }
+            ],
+            reject: [
+                { user: "foodie_mom", text: "Rejected?! What's wrong with a grandma cooking??", type: "complaint" },
+                { user: "mod_advisor", text: "Good call. That footage had metadata anomalies.", type: "reply" }
+            ]
+        },
+        'TXT-00112': {
+            approve: [
+                { user: "pale_cartography", text: "Thank you. People need to know about these places.", type: "reply" },
+                { user: "concerned_citizen", text: "This is dangerous information. Why was this approved?", type: "complaint" }
+            ],
+            reject: [
+                { user: "pale_cartography", text: "You're silencing the truth. I'll post again.", type: "complaint" },
+                { user: "admin_help", text: "Standard protocol. We can't allow unverified location data.", type: "reply" }
+            ]
+        },
+        'IMG-03379': {
+            approve: [
+                { user: "vendor_771", text: "Thank you for approving our stock photo!", type: "reply" },
+                { user: "image_analyst", text: "Wait... did you count the people in this image?", type: "warning" }
+            ],
+            reject: [
+                { user: "vendor_771", text: "Rejected? We've submitted thousands of images without issue!", type: "complaint" },
+                { user: "hr_rep", text: "Metadata doesn't match. Good catch.", type: "reply" }
+            ],
+            escalate: [
+                { user: "vendor_771", text: "We're reviewing the metadata issue. Thanks for escalating.", type: "reply" },
+                { user: "Admin_99", text: "I'll handle this one. Good work.", type: "reply" }
+            ]
+        },
+        'VID-00558': {
+            approve: [
+                { user: "thread_keeper", text: "The address is public record. There's nothing wrong with documenting history.", type: "reply" },
+                { user: "privacy_watch", text: "You just doxxed someone's home. This is why we need better moderators.", type: "complaint" }
+            ],
+            reject: [
+                { user: "thread_keeper", text: "You're erasing local history. I'll appeal this.", type: "complaint" },
+                { user: "legal_team", text: "Correct decision. Personal residences require consent.", type: "reply" }
+            ]
+        }
+    };
+    
+    // Add response to feed
+    function addToFeed(itemId, decision, customMessage = null) {
+        const feedContainer = document.getElementById('feed-container');
+        if (!feedContainer) return;
+        
+        let responses = [];
+        if (customMessage) {
+            responses = [customMessage];
+        } else if (FEED_RESPONSES[itemId] && FEED_RESPONSES[itemId][decision]) {
+            responses = FEED_RESPONSES[itemId][decision];
+        } else {
+            // Generic responses
+            const genericResponses = {
+                approve: { user: "community_member", text: "Thanks for the approval!", type: "reply" },
+                reject: { user: "content_creator", text: "I disagree with this decision.", type: "complaint" },
+                escalate: { user: "Admin_99", text: "Escalation received. Reviewing now.", type: "reply" }
+            };
+            responses = [genericResponses[decision] || genericResponses.approve];
+        }
+        
+        // Remove placeholder if it exists
+        if (feedContainer.children.length === 1 && feedContainer.children[0].textContent.includes("Waiting")) {
+            feedContainer.innerHTML = '';
+        }
+        
+        responses.forEach(res => {
+            const feedItem = document.createElement('div');
+            feedItem.className = `feed-item ${res.type}`;
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            feedItem.innerHTML = `
+                <div>
+                    <span class="feed-user">${res.user}</span>
+                    <span class="feed-time">${timeStr}</span>
+                </div>
+                <div class="feed-text">${res.text}</div>
+                <div class="feed-stats">⚡ Response to ${itemId} • ${decision.toUpperCase()}</div>
+            `;
+            feedContainer.insertBefore(feedItem, feedContainer.firstChild);
+            feedResponses.unshift(res);
+            
+            // Update stats
+            const feedStats = document.getElementById('feed-stats');
+            if (feedStats) feedStats.textContent = `${feedResponses.length} responses`;
+            
+            // Auto-scroll to top
+            feedContainer.scrollTop = 0;
+            
+            // Show balloon notification for new responses
+            if (feedResponses.length === 1 || Math.random() < 0.3) {
+                showBalloon(`New response from ${res.user}`, res.text.substring(0, 80) + (res.text.length > 80 ? '...' : ''));
+            }
+        });
+    }
+    
+    // Audio functions
+    function initAudio() {
+        if (audioCtx) return;
+        try {
+            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            document.body.addEventListener('click', () => {
+                if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+            }, { once: true });
+        } catch(e) {}
+    }
+    function tone(freq, dur, type='sine', vol=0.05) {
+        if (!audioCtx) return;
+        try {
+            const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+            o.connect(g); g.connect(audioCtx.destination);
+            o.type = type; o.frequency.value = freq;
+            g.gain.setValueAtTime(vol, audioCtx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+            o.start(); o.stop(audioCtx.currentTime + dur);
+        } catch(e) {}
+    }
+    const click = () => tone(900, 0.04, 'square', 0.025);
+    const errSnd = () => { tone(200, 0.15,'sawtooth',0.07); setTimer(()=>tone(170,0.2,'sawtooth',0.05),140); };
+    
+    // UI Helpers
+    function setWindowActive(win) {
+        document.querySelectorAll('.win').forEach(w => {
+            w.classList.remove('active');
+            w.classList.add('inactive');
+        });
+        win.classList.remove('inactive');
+        win.classList.add('active');
+    }
+    function closeAppWindow(winId) {
+        click();
+        const win = document.getElementById(winId);
+        if (win) win.style.display = 'none';
+        const tbBtn = document.querySelector(`.tb-btn[data-win-id="${winId}"]`);
+        if (tbBtn) tbBtn.style.display = 'none';
+    }
+    function toggleAppWindow(winId) {
+        const win = document.getElementById(winId);
+        if (win.style.display === 'none') {
+            win.style.display = 'block';
+            setWindowActive(win);
+        } else {
+            win.style.display = 'none';
+        }
+    }
+    function openApp() {
+        click();
+        const w = document.getElementById('app-win');
+        w.style.display = 'block';
+        setWindowActive(w);
+        document.getElementById('tb-app').style.display = 'flex';
+    }
+    function openNotepad() {
+        click();
+        const w = document.getElementById('notepad-win');
+        w.style.display = 'block';
+        setWindowActive(w);
+        document.getElementById('tb-notepad').style.display = 'flex';
+    }
+    function openFeed() {
+        click();
+        const w = document.getElementById('livefeed-win');
+        w.style.display = 'block';
+        setWindowActive(w);
+        document.getElementById('tb-feed').style.display = 'flex';
+    }
+    function showMsgbox(title, icon, text, btns) {
+        const msgbox = document.getElementById('msgbox');
+        document.getElementById('msgbox-title').innerHTML = icon + ' ' + title;
+        document.getElementById('msgbox-icon').textContent = icon;
+        document.getElementById('msgbox-text').innerHTML = text;
+        document.getElementById('msgbox-btns').innerHTML =
+            btns.map(b => `<button class="xpbtn" data-msgbox-action="${b.fn.replace(/[()]/g,'')}">${b.label}</button>`).join('');
+        msgbox.style.display = 'block';
+        setWindowActive(msgbox);
+    }
+    function closeMsgbox() { document.getElementById('msgbox').style.display = 'none'; }
+    function showOEPopup(from, subject, msg, autoClose = 7000) {
+        const p = document.getElementById('oe-popup');
+        if (!p) return;
+        document.getElementById('oe-from').textContent = from;
+        document.getElementById('oe-subject').textContent = subject;
+        document.getElementById('oe-msg').innerHTML = msg;
+        p.style.display = 'block';
+        clearTimeout(p._t);
+        p._t = setTimer(() => p.style.display = 'none', autoClose);
+    }
+    function showBalloon(title, body) {
+        const balloon = document.getElementById('balloon');
+        document.getElementById('balloon-title').textContent = title;
+        document.getElementById('balloon-body').textContent = body;
+        balloon.style.display = 'block';
+        clearTimeout(balloon._t);
+        balloon._t = setTimer(() => balloon.style.display = 'none', 5000);
+    }
+    
+    // Clock
+    function updateClock() {
+        document.getElementById('clock').textContent = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+    }
+    setInterval(updateClock, 1000); updateClock();
+    
+    // Drag and drop
+    let dragState = null;
+    function dragStart(e, winId) {
+        const el = document.getElementById(winId);
+        if (!el) return;
+        setWindowActive(el);
+        const r = el.getBoundingClientRect();
+        dragState = { el, dx: e.clientX - r.left, dy: e.clientY - r.top };
+        e.preventDefault();
+    }
+    document.addEventListener('mousemove', e => {
+        if (!dragState) return;
+        let newLeft = e.clientX - dragState.dx;
+        let newTop = e.clientY - dragState.dy;
+        const maxX = window.innerWidth - dragState.el.offsetWidth;
+        const maxY = window.innerHeight - 38 - dragState.el.offsetHeight;
+        newLeft = Math.min(Math.max(0, newLeft), maxX);
+        newTop = Math.min(Math.max(0, newTop), maxY);
+        dragState.el.style.left = newLeft + 'px';
+        dragState.el.style.top = newTop + 'px';
+        dragState.el.style.transform = 'none';
+    });
+    document.addEventListener('mouseup', () => dragState = null);
+    
+    // Queue data
+    const QUEUE = [
+        { id: "VID-00441", type: "video", source: "Upload — Anonymous", cat: "User Generated", addr: "intranet://queue/VID-00441",
+          preview: `<div style="background:#000;height:130px;display:flex;align-items:center;justify-content:center;color:#0f0">🎥 Video Preview (0:43)</div>`,
+          desc: `A cooking video titled "cooking with grandma :)" shows normal content until 0:23 when the camera tilts and an elderly woman stands motionless facing away from camera for 21 seconds.`,
+          note: `Automated tag: FAILED. IP traces to residential address.`,
+          correct: "reject", onReject: -3, onApprove: -12 },
+        { id: "TXT-00112", type: "post", source: "Forum: /r/lostplaces", cat: "Community Post", addr: "intranet://queue/TXT-00112",
+          content: `<b>u/pale_cartography</b>: found the place again. rooms don't connect right. the numbers don't make sense. one room has a drain in the ceiling. i've been there four times and i can't remember leaving. still hear a hum after six days.`,
+          desc: `AutoMod flagged on keyword match. User claims to have found a location with "wrong geometry."`,
+          note: `Account age: 14 months, 847 posts, zero prior flags.`,
+          correct: "approve", onReject: -4, onApprove: -3 },
+        { id: "IMG-03379", type: "image", source: "Vendor #771", cat: "Stock Photo", addr: "intranet://queue/IMG-03379",
+          preview: `<div style="background:#1a1a1a;height:130px;display:flex;align-items:center;justify-content:center;color:#777">🖼️ IMG_03379.jpg (2.1 MB)</div>`,
+          desc: `Stock photo for wellness catalog: office break room with 4 employees seated, eyes closed. Metadata lists 11 people in image.`,
+          note: `Vendor has 3,200+ submissions, first flag.`,
+          correct: "escalate", onReject: -5, onApprove: -14, onEscalate: -2 },
+        { id: "VID-00558", type: "video", source: "thread_keeper", cat: "Educational", addr: "intranet://queue/VID-00558",
+          preview: `<div style="background:#000;height:130px;display:flex;align-items:center;justify-content:center;color:#0f0">🎥 Local History Tutorial (12:04)</div>`,
+          desc: `11-minute history tutorial, then cuts to static shot of residential front door with clearly legible address.`,
+          note: `Upload made at 3:14 AM.`,
+          correct: "reject", onReject: -5, onApprove: -18 }
+    ];
+    
+    let tutorialEmailIndex = 0;
+    
+    function sendTutorialEmail() {
+        if (tutorialEmailIndex >= TUTORIAL_EMAILS.length) return;
+        const email = TUTORIAL_EMAILS[tutorialEmailIndex];
+        showOEPopup(email.from, email.subject, email.message, 10000);
+        tutorialEmailIndex++;
+        if (tutorialEmailIndex < TUTORIAL_EMAILS.length) {
+            setTimer(sendTutorialEmail, 15000);
+        }
+    }
+    
+    function setThrobbing(on) {
+        const t = document.getElementById('ie-throbber');
+        if (on) t.classList.add('throbbing'); else t.classList.remove('throbbing');
+    }
+    
+    function renderItem(item) {
+        setThrobbing(true);
+        document.getElementById('addr-bar').value = item.addr;
+        document.getElementById('ie-status').textContent = 'Loading...';
+        
+        const typeNames = { video: 'Video Review', post: 'Post Review', image: 'Image Review' };
+        let mediaHTML = item.preview ? `<div class="q-media">${item.preview}</div>` : '';
+        if (item.content) mediaHTML = `<div class="q-text">${item.content}</div>`;
+        
+        let btns = `<button class="xpbtn-red" data-decision="reject">✗ Reject</button>
+                    <button class="xpbtn-green" data-decision="approve">✓ Approve</button>`;
+        if (item.onEscalate !== undefined) btns += `<button class="xpbtn-yel" data-decision="escalate">↑ Escalate</button>`;
+        
+        setTimer(() => {
+            setThrobbing(false);
+            document.getElementById('ie-status').textContent = 'Done';
+            const contentDiv = document.getElementById('ie-content');
+            contentDiv.innerHTML = `
+                <div class="q-header">
+                    <div class="q-title">${typeNames[item.type]} — Item ${itemIdx + 1} of ${QUEUE.length}</div>
+                    <div class="q-meta">
+                        <span><b>ID:</b> ${item.id}</span>
+                        <span><b>Source:</b> ${item.source}</span>
+                        <span><b>Category:</b> ${item.cat}</span>
+                    </div>
+                </div>
+                ${mediaHTML}
+                <p class="q-desc">${item.desc}</p>
+                <p class="q-note">📎 ${item.note}</p>
+                <div class="q-actions">${btns}</div>`;
+            contentDiv.querySelectorAll('[data-decision]').forEach(btn => {
+                btn.addEventListener('click', (e) => decide(e.target.getAttribute('data-decision')));
+            });
+        }, 300);
+    }
+    
+    function updateSanity() {
+        const fill = document.getElementById('sanity-fill');
+        const pct = document.getElementById('sanity-pct');
+        fill.style.width = sanity + '%';
+        pct.textContent = Math.round(sanity) + '%';
+        fill.style.background = sanity < 30 ? '#c00' : sanity < 60 ? '#d80' : '#2ad44e';
+        
+        document.getElementById('scanlines').style.opacity = sanity < 80 ? String((80 - sanity) / 80 * 0.7) : '0';
+        if (sanity < 65) {
+            const v = (65 - sanity) / 65;
+            document.getElementById('vignette').style.background = `radial-gradient(ellipse at center, transparent 30%, rgba(0,0,0,${(v * 0.9).toFixed(2)}) 100%)`;
+        }
+        if (sanity < 55) document.body.classList.add('drifting');
+        if (sanity < 40) {
+            document.body.classList.add('glitchy');
+            document.getElementById('redtint').style.background = `rgba(40,0,0,${((40 - sanity) / 40 * 0.12).toFixed(3)})`;
+        }
+    }
+    
+    function decide(action) {
+        if (!audioCtx) initAudio();
+        click();
+        const item = QUEUE[itemIdx];
+        totalDecisions++;
+        
+        let delta = 0;
+        if (action === 'reject') { delta = item.onReject; if (item.correct === 'reject') correctDecisions++; }
+        if (action === 'approve') { delta = item.onApprove; if (item.correct === 'approve') correctDecisions++; }
+        if (action === 'escalate') { delta = item.onEscalate; if (item.correct === 'escalate') correctDecisions++; }
+        
+        sanity = Math.max(0, Math.min(100, sanity + delta));
+        updateSanity();
+        
+        // Add to live feed
+        addToFeed(item.id, action);
+        
+        // Supervisor comment based on decision
+        if (action === item.correct) {
+            showOEPopup("Admin_99", "Re: Your Decision", "Good call, 492. Keep it up.", 4000);
+        } else {
+            showOEPopup("Admin_99", "Re: Questionable Decision", "492, I'm not sure about that one. Please review the guidelines again.", 5000);
+            errSnd();
+        }
+        
+        itemIdx++;
+        if (itemIdx >= QUEUE.length) {
+            setTimer(() => {
+                document.getElementById('ie-content').innerHTML = `
+                    <div style="text-align:center;padding:40px">
+                        <h3>✅ Shift Complete</h3>
+                        <p>Items processed: ${totalDecisions}</p>
+                        <p>Final wellbeing: ${Math.round(sanity)}%</p>
+                        <p>Community responses: ${feedResponses.length}</p>
+                        <button onclick="location.reload()" style="margin-top:20px;padding:8px 20px;cursor:pointer">Restart Terminal</button>
+                    </div>`;
+                showOEPopup("Admin_99", "Shift Complete", "Good work today, 492. See you next shift.", 8000);
+            }, 500);
+        } else {
+            renderItem(QUEUE[itemIdx]);
+        }
+    }
+    
+    function startShift() {
+        if (shiftActive) return;
+        initAudio();
+        shiftActive = true;
+        
+        const enterBtn = document.getElementById('enter-btn');
+        if (enterBtn) {
+            enterBtn.querySelector('span').textContent = '◼';
+            enterBtn.childNodes[1].textContent = ' In Queue';
+        }
+        const dbBtn = document.getElementById('dashboard-enter-btn');
+        if (dbBtn) dbBtn.disabled = true;
+        document.getElementById('dashboard').style.display = 'none';
+        
+        // Start tutorial emails
+        setTimer(sendTutorialEmail, 3000);
+        
+        // Open live feed window
+        openFeed();
+        
+        renderItem(QUEUE[itemIdx]);
+    }
+    
+    // Boot sequence
+    function runBoot() {
+        const fill = document.getElementById('boot-fill');
+        const msg = document.getElementById('boot-msg');
+        let progress = 0;
+        const step = () => {
+            progress += Math.random() * 8 + 2;
+            if (progress >= 100) progress = 100;
+            fill.style.width = progress + '%';
+            const bootMsgs = ['LOADING CORE...', 'MOUNTING DATABASE...', 'VERIFYING LICENSE...', 'LINKING SUPERVISOR...', 'READY.'];
+            msg.textContent = bootMsgs[Math.min(Math.floor(progress / 25), bootMsgs.length - 1)];
+            if (progress < 100) requestAnimationFrame(step);
+            else setTimer(() => {
+                document.getElementById('boot').style.opacity = '0';
+                setTimer(() => {
+                    document.getElementById('boot').style.display = 'none';
+                    document.getElementById('shift-start').textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                    showBalloon("Welcome, Contractor 492", "Your review queue is ready. Click 'Begin Tutorial' to start.");
+                }, 800);
+            }, 500);
+        };
+        requestAnimationFrame(step);
+    }
+    
+    // Event delegation
+    function setupEventDelegation() {
+        document.body.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-win-id]');
+            if (btn && btn.classList.contains('wbtn')) {
+                const winId = btn.getAttribute('data-win-id');
+                if (btn.classList.contains('wbtn-cls')) closeAppWindow(winId);
+                else if (btn.classList.contains('wbtn-min')) {
+                    const tbId = btn.getAttribute('data-tb-id');
+                    const win = document.getElementById(winId);
+                    if (win) win.style.display = 'none';
+                    const tbBtn = document.getElementById(tbId);
+                    if (tbBtn) tbBtn.classList.remove('active');
+                }
+                return;
+            }
+            const tbBtn = e.target.closest('.tb-btn');
+            if (tbBtn) {
+                const winId = tbBtn.getAttribute('data-win-id');
+                if (winId) toggleAppWindow(winId);
+                return;
+            }
+            const dIcon = e.target.closest('.d-icon');
+            if (dIcon) {
+                const label = dIcon.querySelector('.d-icon-label')?.textContent;
+                if (label === 'Work Portal') openApp();
+                else if (label === 'Guidelines.txt') openNotepad();
+                else if (label === 'Live Feed') openFeed();
+                return;
+            }
+            const qlIcon = e.target.closest('.ql-icon');
+            if (qlIcon) {
+                const action = qlIcon.getAttribute('data-action');
+                if (action === 'toggle-app') toggleAppWindow('app-win');
+                else if (action === 'open-app') openApp();
+                else if (action === 'toggle-feed') toggleAppWindow('livefeed-win');
+                return;
+            }
+            const ieAction = e.target.closest('[data-action]');
+            if (ieAction) {
+                const action = ieAction.getAttribute('data-action');
+                if (action === 'home') document.getElementById('ie-content').innerHTML = '<p>Home page</p>';
+                else if (action === 'search') showMsgbox('Search', '🔍', 'Search is disabled.', [{ label: 'OK', fn: 'closeMsgbox' }]);
+                else if (action === 'favorites') showMsgbox('Favorites', '⭐', 'No favorites saved.', [{ label: 'OK', fn: 'closeMsgbox' }]);
+                else if (action === 'help') showMsgbox('Help', 'ℹ️', 'Use the queue buttons to review content.', [{ label: 'OK', fn: 'closeMsgbox' }]);
+                return;
+            }
+            if (e.target.id === 'enter-btn' || e.target.id === 'dashboard-enter-btn') startShift();
+            const msgAction = e.target.closest('[data-msgbox-action]');
+            if (msgAction && msgAction.getAttribute('data-msgbox-action') === 'closeMsgbox') closeMsgbox();
+            if (e.target.closest('[data-close-oe]')) document.getElementById('oe-popup').style.display = 'none';
+            if (e.target.closest('.balloon-close')) document.getElementById('balloon').style.display = 'none';
+        });
+        
+        document.body.addEventListener('mousedown', (e) => {
+            const win = e.target.closest('.win');
+            if (win) setWindowActive(win);
+            const titlebar = e.target.closest('.win-titlebar');
+            if (titlebar) {
+                const win = titlebar.closest('.win');
+                if (win) dragStart(e, win.id);
+            }
+        });
+    }
+    
+    window.addEventListener('load', () => {
+        setupEventDelegation();
+        setTimer(runBoot, 400);
+    });
+})();
+</script>
+</body>
+</html>
